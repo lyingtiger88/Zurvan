@@ -64,6 +64,7 @@ fun ZurvanVoiceAccessibility() {
                 voicePrefs.edit().putBoolean("tts_enabled", enabled).apply()
                 if (!enabled) {
                     engine?.stop()
+                    ZurvanCalendarSpeech.stop()
                     speaking = false
                     status = "خواندن صوتی غیرفعال شد."
                 }
