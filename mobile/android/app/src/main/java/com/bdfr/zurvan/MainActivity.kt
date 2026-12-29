@@ -873,7 +873,7 @@ internal fun CalendarMonthPage(
                     hasMedia = preferences.dayMediaEnabled && mediaTags.any { it.dateKey == day.persianKey },
                     onClick = {
                         selectedDay = day
-                        val dayOccasionsForSpeech = occasions.filter { it.dateKey == day.persianKey }
+                        val dayOccasionsForSpeech = dayOccasions
                         val publicPlans = plans.filter { it.dateKey == day.persianKey && !it.isPrivate }
                         val publicReminders = reminders.filter { it.dateKey == day.persianKey && !it.isPrivate && !it.acknowledged }
                         val publicNote = notes.firstOrNull { it.dateKey == day.persianKey && !it.isPrivate }
