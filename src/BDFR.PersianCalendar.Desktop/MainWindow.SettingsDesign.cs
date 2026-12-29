@@ -24,6 +24,7 @@ public sealed partial class MainWindow
         ("نمایش و ظاهر", "\uE790", "#FFF18727", "قالب، رنگ‌ها، فونت و تصاویر"),
         ("تقویم و زمان", "\uE787", "#FF278EF5", "تقویم، مناسبت‌ها و اوقات"),
         ("برنامه و یادآور", "\uE823", "#FF14AB9C", "برنامه‌ها، هشدارها و رسانهٔ روز"),
+        ("دسترس‌پذیری و گفتار", "\uE8D2", "#FF288AF4", "خواندن اطلاعات تقویم با صدای فارسی"),
         ("زروان دسک", "\uE753", "#FF238AF1", "ورود، Vault و فایل‌های ابری"),
         ("همگام‌سازی و پشتیبان‌گیری", "\uE895", "#FF168EA8", "فضای ابری و پوشهٔ داده‌ها"),
         ("امنیت و حریم خصوصی", "\uE72E", "#FFE4A728", "حریم خصوصی، احراز هویت و دستگاه"),
@@ -558,6 +559,7 @@ public sealed partial class MainWindow
             case "نمایش و ظاهر": BuildSettingsAppearance(); break;
             case "تقویم و زمان": BuildSettingsCalendar(); break;
             case "برنامه و یادآور": BuildSettingsPlanner(); break;
+            case "دسترس‌پذیری و گفتار": BuildSettingsSpeech(); break;
             case "زروان دسک": BuildSettingsDesk(); break;
             case "همگام‌سازی و پشتیبان‌گیری": BuildSettingsBackup(); break;
             case "امنیت و حریم خصوصی": BuildSettingsPrivacy(); break;
