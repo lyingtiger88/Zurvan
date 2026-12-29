@@ -5836,7 +5836,7 @@ public sealed partial class MainWindow : Window
             {
                 _selected = captured;
                 BuildCalendar();
-                await LoadSelectedDayAsync();
+                await LoadSelectedDayAsync(announce: true);
             };
 
             _calendarOccasionPanels[captured] = occasionPanel;
@@ -6176,7 +6176,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async Task LoadSelectedDayAsync()
+    private async Task LoadSelectedDayAsync(bool announce = false)
     {
         try
         {
@@ -6359,6 +6359,31 @@ public sealed partial class MainWindow : Window
             ApplyCornerRadiusLive(OccasionsPanel);
             ApplyCornerRadiusLive(EventsPanel);
             ApplyCornerRadiusLive(TasksPanel);
+
+            if (announce && _settings.CalendarSpeechEnabled)
+            {
+                var spoken = new System.Text.StringBuilder();
+                spoken.Append(_selected.ToLongPersianString()).Append(". ");
+                if (snapshot.Occasions.Count > 0)
+                    spoken.Append("مناسبت‌ها: ").AppendJoin("، ", snapshot.Occasions.Select(x => x.Title)).Append(". ");
+                if (snapshot.Events.Count > 0)
+                    spoken.Append("رویدادها: ").AppendJoin("، ", snapshot.Events.Select(x =>
+                        (x.StartTime is null ? "" : x.StartTime.Value.ToString("HH:mm") + " ") + x.Title)).Append(". ");
+                if (snapshot.Tasks.Count > 0)
+                    spoken.Append("کارها: ").AppendJoin("، ", snapshot.Tasks.Select(x =>
+                        (x.Completed ? "انجام‌شده: " : "") + x.Title)).Append(". ");
+                if (!string.IsNullOrWhiteSpace(snapshot.Note?.Text))
+                    spoken.Append("یادداشت روز: ").Append(snapshot.Note.Text);
+                try
+                {
+                    _calendarSpeech ??= new ZurvanCalendarSpeech();
+                    await _calendarSpeech.SpeakAsync(spoken.ToString());
+                }
+                catch (Exception speechError)
+                {
+                    StatusText.Text = speechError.Message;
+                }
+            }
         }
         catch (Exception ex)
         {
