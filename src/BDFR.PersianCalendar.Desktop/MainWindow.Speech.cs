@@ -2,12 +2,13 @@ namespace BDFR.PersianCalendar.Desktop;
 
 public sealed partial class MainWindow
 {
+    private ZurvanCalendarSpeech? _calendarSpeech;
     private void BuildSettingsSpeech()
     {
         var group = SettingsGroup(
             "خواندن صوتی تقویم",
             "خواندن اطلاعات روز انتخاب‌شده با صدای فارسی نصب‌شده در ویندوز",
-            "\\uE8D2",
+            "\uE8D2",
             "#FF288AF4");
 
         group.Children.Add(SettingsOptionRow(
