@@ -12,6 +12,7 @@ internal sealed class ZurvanCalendarSpeech : IDisposable
 {
     private readonly SpeechSynthesizer _synthesizer = new();
     private readonly MediaPlayer _player = new();
+    private Windows.Media.SpeechSynthesis.SpeechSynthesisStream? _currentStream;
     private bool _disposed;
 
     public bool IsPersianVoiceAvailable =>
@@ -30,8 +31,9 @@ internal sealed class ZurvanCalendarSpeech : IDisposable
 
         _synthesizer.Voice = voice;
         _player.Pause();
-        using var stream = await _synthesizer.SynthesizeTextToStreamAsync(text);
-        _player.Source = MediaSource.CreateFromStream(stream, stream.ContentType);
+        _currentStream?.Dispose();
+        _currentStream = await _synthesizer.SynthesizeTextToStreamAsync(text);
+        _player.Source = MediaSource.CreateFromStream(_currentStream, _currentStream.ContentType);
         _player.Play();
     }
 
@@ -42,6 +44,7 @@ internal sealed class ZurvanCalendarSpeech : IDisposable
         if (_disposed) return;
         _disposed = true;
         _player.Dispose();
+        _currentStream?.Dispose();
         _synthesizer.Dispose();
     }
 }
