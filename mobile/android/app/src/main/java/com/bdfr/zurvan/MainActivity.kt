@@ -873,6 +873,28 @@ internal fun CalendarMonthPage(
                     hasMedia = preferences.dayMediaEnabled && mediaTags.any { it.dateKey == day.persianKey },
                     onClick = {
                         selectedDay = day
+                        val dayOccasionsForSpeech = occasions.filter { it.dateKey == day.persianKey }
+                        val publicPlans = plans.filter { it.dateKey == day.persianKey && !it.isPrivate }
+                        val publicReminders = reminders.filter { it.dateKey == day.persianKey && !it.isPrivate && !it.acknowledged }
+                        val publicNote = notes.firstOrNull { it.dateKey == day.persianKey && !it.isPrivate }
+                        val speechText = buildString {
+                            append("روز ").append(day.persianDay).append(" ").append(model.monthName)
+                                .append(" ").append(day.persianYear).append(". ")
+                            if (dayOccasionsForSpeech.isNotEmpty()) {
+                                append("مناسبت‌ها: ")
+                                append(dayOccasionsForSpeech.joinToString("، ") { it.title }).append(". ")
+                            }
+                            if (publicPlans.isNotEmpty()) {
+                                append("فعالیت‌ها: ")
+                                append(publicPlans.joinToString("، ") { it.title }).append(". ")
+                            }
+                            if (publicReminders.isNotEmpty()) {
+                                append("یادآورها: ")
+                                append(publicReminders.joinToString("، ") { it.title }).append(". ")
+                            }
+                            if (!publicNote?.text.isNullOrBlank()) append("یادداشت روز: ").append(publicNote?.text)
+                        }
+                        ZurvanCalendarSpeech.speak(achievementContext, speechText)
                     }
                 )
             }
