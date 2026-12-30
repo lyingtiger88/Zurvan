@@ -109,7 +109,7 @@ private object VoiceCommandParser {
     private fun extractDate(text: String): DateParts {
         val now = Calendar.getInstance(ULocale("fa_IR@calendar=persian"))
         val numeric = Regex("""(13\d{2}|14\d{2}|15\d{2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})""").find(text)
-        val named = Regex("""(\d{1,2})\s+(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)(?:\s+(13\d{2}|14\d{2}|15\d{2}))?""").find(text)
+        val named = Regex("""(\d{1,2}|بیست و یک|بیست و دو|بیست و سه|بیست و چهار|بیست و پنج|بیست و شش|بیست و هفت|بیست و هشت|بیست و نه|یازده|دوازده|سی و یک|سیزده|چهارده|پانزده|شانزده|هفده|هجده|نوزده|بیست|سی|یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده)\s+(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)(?:\s+(13\d{2}|14\d{2}|15\d{2}))?""").find(text)
         if (numeric != null) return DateParts(numeric.groupValues[1].toInt(), numeric.groupValues[2].toInt(), numeric.groupValues[3].toInt())
         if (named != null) return DateParts(named.groupValues[3].toIntOrNull() ?: now.get(Calendar.YEAR), monthNames.indexOf(named.groupValues[2]) + 1, named.groupValues[1].toIntOrNull() ?: dayWords[named.groupValues[1]] ?: error("روز اعلام‌شده معتبر نیست."))
         val result = now.clone() as Calendar
@@ -117,7 +117,7 @@ private object VoiceCommandParser {
         return DateParts(result.get(Calendar.YEAR), result.get(Calendar.MONTH) + 1, result.get(Calendar.DAY_OF_MONTH))
     }
     private fun dateIsExplicit(text: String) =
-        Regex("""(امروز|فردا|پس فردا|\d{1,2}\s+(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)|13\d{2}\s*[/.-])""").containsMatchIn(text)
+        Regex("""(امروز|فردا|پس فردا|(\d{1,2}|بیست و یک|بیست و دو|بیست و سه|بیست و چهار|بیست و پنج|بیست و شش|بیست و هفت|بیست و هشت|بیست و نه|یازده|دوازده|سی و یک|سیزده|چهارده|پانزده|شانزده|هفده|هجده|نوزده|بیست|سی|یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده)\s+(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)|13\d{2}\s*[/.-])""").containsMatchIn(text)
 
     fun parse(raw: String): VoiceAction {
         val text = normalize(raw)
