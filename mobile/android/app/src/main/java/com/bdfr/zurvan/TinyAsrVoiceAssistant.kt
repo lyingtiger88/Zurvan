@@ -130,7 +130,7 @@ private object VoiceCommandParser {
         if (period in listOf("بعدازظهر","عصر","شب") && hour < 12) hour += 12
         if (period == "صبح" && hour == 12) hour = 0
         require(time == null || (hour in 0..23 && minute in 0..59)) { "ساعت اعلام‌شده معتبر نیست." }
-        val read = listOf("بخون","بخوان","اعلام کن","با صدا","صوتی").any(text::contains)
+        val read = listOf("بخون","بخوان","برام بخون","بلند","بگو","اعلام کن","با صدا","صوتی").any(text::contains)
         val explicitDate = dateIsExplicit(text)
         val isOccasion = text.contains("مناسبت")
         val isNote = text.contains("یادداشت") || text.contains("نوشته")
@@ -160,10 +160,10 @@ private object VoiceCommandParser {
             return VoiceAction(VoiceActionKind.GO_TO_DATE, "رفتن به روز ${date.day} ${monthNames[date.month - 1]} ${date.year}",
                 dateKey = date.key, month = date.month, day = date.day)
         }
-        if (isNote && listOf("نمایش","اعلان","بخون","بخوان","پیدا").any(text::contains))
+        if (isNote && listOf("نمایش","اعلان","بخون","بخوان","پیدا","چه","چی","نشون","نشان").any(text::contains))
             return VoiceAction(if (read || text.contains("اعلان")) VoiceActionKind.READ_NOTES else VoiceActionKind.SHOW_NOTES,
                 "یادداشت‌های عمومی روز ${date.day} ${monthNames[date.month - 1]}", dateKey = date.key)
-        if (isReminder && listOf("نمایش","اعلان","بخون","بخوان","پیدا").any(text::contains))
+        if (isReminder && listOf("نمایش","اعلان","بخون","بخوان","پیدا","چه","چی","نشون","نشان").any(text::contains))
             return VoiceAction(if (read || text.contains("اعلان")) VoiceActionKind.READ_REMINDERS else VoiceActionKind.SHOW_REMINDERS,
                 "یادآورهای عمومی روز ${date.day} ${monthNames[date.month - 1]}", dateKey = date.key)
 
