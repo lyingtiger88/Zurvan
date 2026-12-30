@@ -18,7 +18,6 @@ fun ZurvanVoiceAccessibility() {
     val context = LocalContext.current
     var text by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("موتور عصبی Tiny-Ava پس از آماده‌سازی مدل آماده خواندن آفلاین است.") }
-    var speaking by remember { mutableStateOf(false) }
     val voicePrefs = remember(context) {
         context.getSharedPreferences("zurvan_voice", android.content.Context.MODE_PRIVATE)
     }
@@ -62,7 +61,6 @@ fun ZurvanVoiceAccessibility() {
                     voicePrefs.edit().putBoolean("tts_enabled", enabled).apply()
                     if (!enabled) {
                         ZurvanCalendarSpeech.stop()
-                        speaking = false
                         status = "خواندن عصبی غیرفعال شد."
                     } else {
                         status = "خواندن عصبی Tiny-Ava فعال شد."
@@ -105,7 +103,6 @@ fun ZurvanVoiceAccessibility() {
             enabled = ttsEnabled,
             onClick = {
                 val testText = "سلام. به زروان خوش آمدید. این صدای عصبی فارسی تاینی آوا است."
-                speaking = true
                 status = "در حال تولید صدا با مدل Tiny-Ava..."
                 ZurvanCalendarSpeech.speak(context, testText)
             },
@@ -145,7 +142,7 @@ fun ZurvanVoiceAccessibility() {
                     speaking = false
                     status = "پخش صدا متوقف شد."
                 },
-                enabled = speaking || ttsEnabled
+                enabled = ttsEnabled
             ) { Text("توقف صدا") }
         }
         if (status.isNotBlank()) {
