@@ -513,7 +513,17 @@ private fun ZurvanDestination(
                 viewModel = appViewModel,
                 licensed = licensed,
                 onNavigate = { section ->
-                    onNavigate(when (section) {
+                    if (section.startsWith("settings")) {
+                        val target = when (section) {
+                            "settings_accessibility" -> "accessibility"
+                            "settings_appearance" -> "appearance"
+                            "settings_language" -> "language"
+                            else -> "home"
+                        }
+                        voiceContext.getSharedPreferences("zurvan_voice_navigation", Context.MODE_PRIVATE)
+                            .edit().putString("settings_category", target).apply()
+                        onNavigate(ZurvanTab.Settings)
+                    } else onNavigate(when (section) {
                         "calendar" -> ZurvanTab.Calendar
                         "plans" -> ZurvanTab.Plans
                         "occasions" -> ZurvanTab.Occasions
@@ -621,6 +631,19 @@ internal fun CalendarMonthPage(
                 month
             )
     }
+    LaunchedEffect(year, month) {
+        val prefs = achievementContext.getSharedPreferences("zurvan_voice_navigation", Context.MODE_PRIVATE)
+        val pending = prefs.getString("jump_date", null) ?: return@LaunchedEffect
+        val parts = pending.split("-").mapNotNull { it.toIntOrNull() }
+        if (parts.size == 3 && parts[0] == year && parts[1] == month) {
+            selectedDay = model.days.firstOrNull { it.persianDay == parts[2] }
+            prefs.edit().remove("jump_date").apply()
+        } else if (parts.size == 3 && parts[0] in 1300..1500 && parts[1] in 1..12) {
+            year = parts[0]
+            month = parts[1]
+        } else prefs.edit().remove("jump_date").apply()
+    }
+
 
     Column(
         modifier = modifier
@@ -2875,6 +2898,12 @@ private fun SettingsScreen(
     }
 
     var settingsCategory by rememberSaveable { mutableStateOf("home") }
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("zurvan_voice_navigation", Context.MODE_PRIVATE)
+        val requested = prefs.getString("settings_category", null) ?: return@LaunchedEffect
+        settingsCategory = requested
+        prefs.edit().remove("settings_category").apply()
+    }
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
