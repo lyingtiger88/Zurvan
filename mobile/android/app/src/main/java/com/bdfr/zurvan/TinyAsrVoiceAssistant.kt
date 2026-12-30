@@ -35,6 +35,8 @@ private object TinyAsrEngine {
     private fun readGzipAsset(context: Context, name: String): ByteArray =
         context.assets.open(name).use { GZIPInputStream(it).use { gzip -> gzip.readBytes() } }
 
+    fun close() { loaded = false; runCatching { TinyAsrNative.nativeClose() } }
+
     suspend fun transcribe(context: Context, pcm: FloatArray): String = withContext(Dispatchers.IO) {
         if (!loaded) {
             val asr = readGzipAsset(context, "models/tinyasr-fa.tzf.gz")
@@ -202,7 +204,7 @@ fun ZurvanVoiceCommandAssistant(viewModel: ZurvanViewModel, licensed: Boolean, o
     }
 
     DisposableEffect(Unit) {
-        onDispose { recorder.stop(); runCatching { TinyAsrNative.nativeClose() } }
+        onDispose { recorder.stop(); TinyAsrEngine.close() }
     }
 
     ModalBottomSheet(onDismissRequest = { recorder.stop(); onDismiss() }) {
@@ -257,7 +259,7 @@ fun ZurvanVoiceCommandAssistant(viewModel: ZurvanViewModel, licensed: Boolean, o
                         when (item.kind) {
                             VoiceKind.EVENT -> viewModel.addPlan(item.title, item.dateKey, item.hour, item.minute, "event", false)
                             VoiceKind.OCCASION -> viewModel.addOccasion(item.title, CalendarPriority.PERSIAN, item.month, item.day, 0, 0)
-                            VoiceKind.NOTE -> viewModel.saveNote(item.dateKey, item.title, false)
+                            VoiceKind.NOTE -> {\n                                val oldNote = viewModel.notes.value.firstOrNull { it.dateKey == item.dateKey }\n                                val combined = listOfNotNull(oldNote?.text?.takeIf { it.isNotBlank() }, item.title).joinToString("\\n")\n                                viewModel.saveNote(item.dateKey, combined, oldNote?.isPrivate ?: false)\n                            }
                         }
                     }.onSuccess {
                         status = item.kind.title + " ثبت شد."
