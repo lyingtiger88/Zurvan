@@ -81,7 +81,8 @@ private class TinyAsrRecorder {
 
 private enum class VoiceActionKind {
     CREATE_EVENT, CREATE_OCCASION, CREATE_NOTE, SHOW_OCCASIONS, READ_OCCASIONS,
-    GO_TO_DATE, SHOW_NOTES, READ_NOTES, SHOW_REMINDERS, READ_REMINDERS, OPEN_SECTION
+    GO_TO_DATE, SHOW_NOTES, READ_NOTES, SHOW_REMINDERS, READ_REMINDERS,
+    SHOW_PLANS, READ_PLANS, OPEN_SECTION
 }
 private data class VoiceAction(
     val kind: VoiceActionKind, val summary: String, val title: String = "",
@@ -166,6 +167,13 @@ private object VoiceCommandParser {
             return VoiceAction(if (read || text.contains("اعلان")) VoiceActionKind.READ_REMINDERS else VoiceActionKind.SHOW_REMINDERS,
                 "یادآورهای عمومی روز ${date.day} ${monthNames[date.month - 1]}", dateKey = date.key)
 
+        val isPlanQuery = (text.contains("برنامه") || text.contains("کارهای")) &&
+            listOf("چی", "چه", "نمایش", "نشان", "لیست", "بخون", "بخوان", "دارم", "هست", "پیدا").any(text::contains)
+        if (isPlanQuery) return VoiceAction(
+            if (read) VoiceActionKind.READ_PLANS else VoiceActionKind.SHOW_PLANS,
+            "برنامه‌های عمومی روز ${date.day} ${monthNames[date.month - 1]}", dateKey = date.key
+        )
+
         val kind = when { isEvent -> VoiceActionKind.CREATE_EVENT; isOccasion -> VoiceActionKind.CREATE_OCCASION; isNote -> VoiceActionKind.CREATE_NOTE
             else -> error("نوع فرمان مشخص نیست. برای ثبت، بگویید واقعه، مناسبت یا یادداشت.") }
         if (kind == VoiceActionKind.CREATE_EVENT) require(time != null) { "برای ثبت واقعه، ساعت را هم اعلام کنید." }
@@ -222,7 +230,7 @@ fun ZurvanVoiceCommandAssistant(
                 else {
                     result = executeReadAction(context, parsed, plans, occasions, reminders, notes, onNavigate, onJumpToDate)
                     status = "فرمان اجرا شد."
-                    if (parsed.kind in setOf(VoiceActionKind.READ_OCCASIONS, VoiceActionKind.READ_NOTES, VoiceActionKind.READ_REMINDERS))
+                    if (parsed.kind in setOf(VoiceActionKind.READ_OCCASIONS, VoiceActionKind.READ_NOTES, VoiceActionKind.READ_REMINDERS, VoiceActionKind.READ_PLANS))
                         ZurvanCalendarSpeech.speak(context, result)
                 }
             } catch (e: Exception) { action = null; status = e.message ?: "تشخیص فرمان ناموفق بود." }
@@ -234,7 +242,7 @@ fun ZurvanVoiceCommandAssistant(
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("دستیار صوتی زروان", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("نمونه: «یه جلسه برای فردا ساعت ۱۰ صبح ثبت کن»، «امروز چه خبره؟»، «مناسبت‌های ده دی رو پیدا کن»، «مناسبت‌های امروز رو بلند بخون»، «منو ببر روی ۲۰ آبان»، «یادداشت‌های امروز رو بخون»، «تنظیمات صدا رو باز کن».")
+            Text("نمونه: «یه جلسه برای فردا ساعت ۱۰ صبح ثبت کن»، «امروز چه خبره؟»، «مناسبت‌های ده دی رو پیدا کن»، «مناسبت‌های امروز رو بلند بخون»، «منو ببر روی ۲۰ آبان»، «یادداشت‌های امروز رو بخون»، «امروز چه برنامه‌ای دارم؟»، «تنظیمات صدا رو باز کن».")
             if (transcript.isNotBlank()) { Text("متن تشخیص‌داده‌شده", style = MaterialTheme.typography.labelLarge); Text(transcript) }
             action?.let { current ->
                 ElevatedCard(Modifier.fillMaxWidth()) {
@@ -307,6 +315,14 @@ private fun executeReadAction(
         VoiceActionKind.SHOW_REMINDERS, VoiceActionKind.READ_REMINDERS -> {
             val public = reminders.filter { it.dateKey == action.dateKey && !it.isPrivate && !it.acknowledged }
             if (public.isEmpty()) "یادآور عمومی برای این تاریخ وجود ندارد." else "یادآورهای عمومی: " + public.joinToString("، ") { it.title }
+        }
+        VoiceActionKind.SHOW_PLANS, VoiceActionKind.READ_PLANS -> {
+            val public = plans.filter { it.dateKey == action.dateKey && !it.isPrivate }
+                .sortedWith(compareBy<LocalPlan> { it.hour }.thenBy { it.minute })
+            if (public.isEmpty()) "برنامه عمومی برای این تاریخ پیدا نشد."
+            else "برنامه‌های عمومی: " + public.joinToString("؛ ") {
+                "%02d:%02d %s%s".format(it.hour, it.minute, if (it.completed) "انجام‌شده: " else "", it.title)
+            }
         }
         else -> "فرمان پشتیبانی نمی‌شود."
     }
