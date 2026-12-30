@@ -297,18 +297,15 @@ private fun executeReadAction(
             val builtIn = ZurvanBuiltInOccasions.onDay(day, occasions, selected).map { it.title }
             val official = ZurvanOccasionDatabase.officialTimeline(context, p[0]).filter { it.month == p[1] && it.day == p[2] }.map { it.title }
             val all = (builtIn + official).distinct()
-            onNavigate("occasions")
             if (all.isEmpty()) "برای ${p[2]} ${months[p[1] - 1]} ${p[0]} مناسبتی در فهرست محلی پیدا نشد."
             else "مناسبت‌های ${p[2]} ${months[p[1] - 1]}: " + all.joinToString("، ")
         }
         VoiceActionKind.SHOW_NOTES, VoiceActionKind.READ_NOTES -> {
             val public = notes.filter { it.dateKey == action.dateKey && !it.isPrivate && it.text.isNotBlank() }
-            onNavigate("calendar")
             if (public.isEmpty()) "یادداشت عمومی برای این تاریخ پیدا نشد." else public.joinToString("؛ ") { it.text }
         }
         VoiceActionKind.SHOW_REMINDERS, VoiceActionKind.READ_REMINDERS -> {
             val public = reminders.filter { it.dateKey == action.dateKey && !it.isPrivate && !it.acknowledged }
-            onNavigate("reminders")
             if (public.isEmpty()) "یادآور عمومی برای این تاریخ وجود ندارد." else "یادآورهای عمومی: " + public.joinToString("، ") { it.title }
         }
         else -> "فرمان پشتیبانی نمی‌شود."
