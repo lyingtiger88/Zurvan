@@ -39,7 +39,7 @@ internal object VoiceNaturalLanguageNormalizer {
         val hasToday = text.contains("امروز")
         val hasTomorrow = text.contains("فردا")
         val hasDate = hasToday || hasTomorrow || Regex(
-            "(?:[0-9]{1,2}|یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده|یازده|دوازده|سی|بیست(?: و [یکدو سهچهارپنجشششههشتنه])?)\\s+" +
+            "(?:[0-9]{1,2}|یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده|یازده|دوازده|سی|بیست و یک|بیست و دو|بیست و سه|بیست و چهار|بیست و پنج|بیست و شش|بیست و هفت|بیست و هشت|بیست و نه|سی و یک)\\s+" +
                 "(?:فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)"
         ).containsMatchIn(text)
 
@@ -72,7 +72,7 @@ internal object VoiceNaturalLanguageNormalizer {
         }
 
         // Turn conversational section requests into the existing navigation grammar.
-        val sectionRequest = listOf("باز کن", "برو", "بریم", "وارد", "نشون بده", "نشان بده").any(text::contains)
+        val sectionRequest = listOf("باز کن", "برو", "بریم", "وارد", "نشون بده", "نشان بده", "صفحه").any(text::contains)
         if (sectionRequest) {
             val section = when {
                 text.contains("تنظیمات") && (text.contains("صدا") || text.contains("گفتار") || text.contains("دسترس")) -> "تنظیمات صدا"
