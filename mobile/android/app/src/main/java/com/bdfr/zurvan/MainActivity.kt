@@ -1893,7 +1893,14 @@ private fun OccasionsScreen(
                             entries.forEach { item ->
                                 val holidayColor = if (item.isHoliday) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                                 Row(
-                                    Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
+                                    Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, bottom = 2.dp)
+                                        .clickable {
+                                            val holiday = if (item.isHoliday) "تعطیل رسمی" else "تعطیل رسمی نیست"
+                                            ZurvanCalendarSpeech.speak(
+                                                context,
+                                                "${item.title}. تاریخ: ${toPersianDigits(item.day.toString())} ${monthNames[month - 1]} ${toPersianDigits(currentYear.toString())}. وضعیت: $holiday."
+                                            )
+                                        },
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
@@ -1943,6 +1950,12 @@ private fun OccasionsScreen(
                     } else {
                         personalOccasions.forEach { item ->
                             ListItem(
+                                modifier = Modifier.clickable {
+                                    ZurvanCalendarSpeech.speak(
+                                        context,
+                                        "مناسبت شخصی: ${item.title}. تقویم: ${item.calendar.label}. تاریخ: ${item.month}/${item.day}. ساعت: ${formatTime(item.hour, item.minute)}. تکرار: سالانه."
+                                    )
+                                },
                                 headlineContent = { Text(item.title) },
                                 supportingContent = { Text("${item.calendar.label} · ${item.month}/${item.day} · ${formatTime(item.hour, item.minute)} · سالانه") },
                                 leadingContent = { Icon(Icons.Outlined.Event, contentDescription = null) },
@@ -5197,6 +5210,7 @@ private fun SettingsCard(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val context = LocalContext.current
     var expanded by rememberSaveable(title) { mutableStateOf(false) }
     val symbol = when {
         title.contains("تم") || title.contains("رنگ") || title.contains("قالب") -> "🎨"
@@ -5229,7 +5243,13 @@ private fun SettingsCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(4.dp),
+                modifier = Modifier.fillMaxWidth().clickable {
+                    ZurvanCalendarSpeech.speak(
+                        context,
+                        "بخش تنظیمات: $title. ${if (expanded) "بخش باز است" else "بخش بسته است"}. برای ${if (expanded) "بستن" else "باز کردن"} بخش، همین عنوان را لمس کنید."
+                    )
+                    expanded = !expanded
+                }.padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
