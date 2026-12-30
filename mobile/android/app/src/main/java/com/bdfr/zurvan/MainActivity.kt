@@ -462,6 +462,7 @@ private fun ZurvanDestination(
     onNavigate: (ZurvanTab) -> Unit,
     modifier: Modifier
 ) {
+    val voiceContext = LocalContext.current
     Column(modifier.fillMaxSize()) {
         if (trialDaysRemaining > 0) {
             Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
@@ -523,7 +524,7 @@ private fun ZurvanDestination(
                     })
                 },
                 onJumpToDate = { dateKey ->
-                    LocalContext.current.getSharedPreferences("zurvan_voice_navigation", Context.MODE_PRIVATE)
+                    voiceContext.getSharedPreferences("zurvan_voice_navigation", Context.MODE_PRIVATE)
                         .edit().putString("jump_date", dateKey).apply()
                 },
                 onDismiss = { voiceAssistantOpen = false }
