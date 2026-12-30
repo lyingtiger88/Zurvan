@@ -17,6 +17,7 @@ android {
     // Bundle the exact same original clock PNGs used by Windows.
     sourceSets.getByName("main").assets.srcDir("../../../picture/clock")
     sourceSets.getByName("main").assets.srcDir("../../../data/occasions")
+    sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/tinyasr/jniLibs"))
 
     buildFeatures {
         compose = true
@@ -207,4 +208,65 @@ val prepareTinyAvaModels = tasks.register("prepareTinyAvaModels") {
 
 tasks.named("preBuild").configure {
     dependsOn(prepareTinyAvaModels)
+}
+
+
+// TinyASR Persian speech recognition: model packs are downloaded from the pinned
+// upstream model revision and kept compressed in the APK. The Rust engine is built
+// for each Android ABI and runs fully on-device after installation.
+val tinyAsrAssetsDir = file("src/main/assets/models")
+val prepareTinyAsrModels = tasks.register("prepareTinyAsrModels") {
+    val asr = file("$tinyAsrAssetsDir/tinyasr-fa.tzf.gz")
+    val vad = file("$tinyAsrAssetsDir/tinyasr-silero-vad.onnx.gz")
+    outputs.files(asr, vad)
+    doLast {
+        fun download(url: String, target: File, minimumBytes: Long) {
+            if (target.isFile && target.length() >= minimumBytes) return
+            target.parentFile.mkdirs()
+            val partial = File(target.parentFile, target.name + ".part")
+            partial.delete()
+            URL(url).openConnection().apply {
+                connectTimeout = 30_000
+                readTimeout = 240_000
+                setRequestProperty("User-Agent", "Zurvan-TinyASR-Build")
+            }.getInputStream().use { input ->
+                partial.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            check(partial.isFile && partial.length() >= minimumBytes) {
+                "TinyASR model download is incomplete: " + target.name
+            }
+            check(partial.renameTo(target)) { "Could not install TinyASR asset: " + target.name }
+        }
+        val modelRevision = "444b8ff"
+        download(
+            "https://huggingface.co/TelegramMessenger/TinyASR/resolve/" + modelRevision + "/models/fa.tzf.gz",
+            asr, 25_000_000L
+        )
+        download(
+            "https://huggingface.co/TelegramMessenger/TinyASR/resolve/" + modelRevision + "/models/silero_vad.onnx.gz",
+            vad, 1_000_000L
+        )
+    }
+}
+
+val tinyAsrNativeOutput = layout.buildDirectory.dir("generated/tinyasr/jniLibs")
+val buildTinyAsrNative = tasks.register<Exec>("buildTinyAsrNative") {
+    workingDir = file("../native/tinyasr-jni")
+    outputs.dir(tinyAsrNativeOutput)
+    doFirst {
+        tinyAsrNativeOutput.get().asFile.mkdirs()
+        commandLine(
+            "cargo", "ndk",
+            "-t", "arm64-v8a",
+            "-t", "armeabi-v7a",
+            "-t", "x86_64",
+            "-t", "x86",
+            "-o", tinyAsrNativeOutput.get().asFile.absolutePath,
+            "build", "--release"
+        )
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(prepareTinyAvaModels, prepareTinyAsrModels, buildTinyAsrNative)
 }
