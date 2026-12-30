@@ -243,7 +243,7 @@ fun ZurvanVoiceCommandAssistant(viewModel: ZurvanViewModel, licensed: Boolean, o
                 ) {
                     Icon(Icons.Outlined.Mic, null)
                     Spacer(Modifier.width(6.dp))
-                    Text("شروع ضبط")
+                    Text(if (recording) "در حال ضبط..." else "شروع ضبط")
                 }
                 OutlinedButton(onClick = { recorder.stop(); recording = false }, enabled = recording) {
                     Icon(Icons.Outlined.Stop, null)
