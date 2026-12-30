@@ -75,3 +75,10 @@ The Android client still has some explicit parity gaps tracked in `platform/feat
 - automatic cross-device sync execution
 
 These are not silently marked complete.
+
+
+## Offline voice commands
+
+The calendar home screen exposes a floating microphone action. The voice assistant uses the Persian TinyASR model and the TinyASR native Rust engine locally on the device. It accepts commands beginning with **واقعه**, **مناسبت**, or **یادداشت**; event commands require an explicit time, occasion commands require a Persian month/day, and daily notes append to an existing note instead of replacing it. The recognized command is previewed before the user confirms the write.
+
+The Android build downloads the pinned TinyASR Persian model and Silero VAD assets, then builds the JNI runtime for the supported Android ABIs. Microphone permission is requested only when the assistant is used. See [TinyASR notices](TINYASR-NOTICES.md) for attribution and licensing.
