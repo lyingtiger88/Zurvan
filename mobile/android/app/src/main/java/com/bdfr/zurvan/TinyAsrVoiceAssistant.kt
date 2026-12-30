@@ -215,7 +215,7 @@ fun ZurvanVoiceCommandAssistant(
                 check(audio.isNotEmpty()) { "صدایی ضبط نشد." }
                 status = "در حال تشخیص گفتار فارسی با TinyASR..."
                 transcript = TinyAsrEngine.transcribe(context, audio)
-                action = VoiceCommandParser.parse(transcript)
+                action = VoiceCommandParser.parse(VoiceNaturalLanguageNormalizer.normalize(transcript))
                 result = ""
                 val parsed = action!!
                 if (parsed.needsConfirmation) status = "خلاصه فرمان آماده است؛ برای ثبت تأیید کنید."
@@ -234,7 +234,7 @@ fun ZurvanVoiceCommandAssistant(
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("دستیار صوتی زروان", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("نمونه: «واقعه جلسه فردا ساعت ۱۰ صبح»، «مناسبت سالگرد ۱۲ مهر»، «یادداشت خرید کتاب»، «مناسبت‌های روز ده دی را پیدا کن»، «برو به روز ۲۰ آبان»، «یادداشت‌های امروز را بخوان»، «برو تنظیمات».")
+            Text("نمونه: «یه جلسه برای فردا ساعت ۱۰ صبح ثبت کن»، «امروز چه خبره؟»، «مناسبت‌های ده دی رو پیدا کن»، «مناسبت‌های امروز رو بلند بخون»، «منو ببر روی ۲۰ آبان»، «یادداشت‌های امروز رو بخون»، «تنظیمات صدا رو باز کن».")
             if (transcript.isNotBlank()) { Text("متن تشخیص‌داده‌شده", style = MaterialTheme.typography.labelLarge); Text(transcript) }
             action?.let { current ->
                 ElevatedCard(Modifier.fillMaxWidth()) {
