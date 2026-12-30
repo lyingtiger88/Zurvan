@@ -204,7 +204,7 @@ fun ZurvanVoiceCommandAssistant(viewModel: ZurvanViewModel, licensed: Boolean, o
     }
 
     DisposableEffect(Unit) {
-        onDispose { recorder.stop(); TinyAsrEngine.close() }
+        onDispose { recorder.stop() }
     }
 
     ModalBottomSheet(onDismissRequest = { recorder.stop(); onDismiss() }) {
