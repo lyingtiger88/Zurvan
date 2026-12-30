@@ -121,6 +121,80 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
     implementation("androidx.compose.material3:material3-window-size-class")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
-    implementation("com.google.zxing:core:3.5.4")
+    implementation("com.google.zxing:core:3.5.4")\n    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
+}
+
+
+// Tiny-Ava v2 is bundled into the APK so speech remains fully offline after installation.
+// G2P assets are pinned to the upstream Android implementation commit; the TTS model
+// is pinned by SHA-256 to the published tiny-ava v2 release.
+val tinyAvaModelDir = file("src/main/assets/models")
+val prepareTinyAvaModels = tasks.register("prepareTinyAvaModels") {
+    val modelFiles = listOf(
+        file("$tinyAvaModelDir/tiny-ava-v2.onnx"),
+        file("$tinyAvaModelDir/g2p_encoder.onnx"),
+        file("$tinyAvaModelDir/g2p_decoder.onnx")
+    )
+    outputs.files(modelFiles)
+    doLast {
+        fun sha256(file: File): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            return digest.digest().joinToString("") { "%02x".format(it) }
+        }
+
+        fun download(url: String, target: File, expectedSha256: String? = null, minimumBytes: Long = 100_000L) {
+            if (target.isFile && target.length() >= minimumBytes &&
+                (expectedSha256 == null || sha256(target) == expectedSha256)) return
+            target.parentFile.mkdirs()
+            val partial = File(target.parentFile, target.name + ".part")
+            partial.delete()
+            URL(url).openConnection().apply {
+                connectTimeout = 30_000
+                readTimeout = 180_000
+                setRequestProperty("User-Agent", "Zurvan-TinyAva-Build")
+            }.getInputStream().use { input ->
+                partial.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            check(partial.isFile && partial.length() >= minimumBytes) {
+                "Tiny-Ava asset download is incomplete: ${target.name}"
+            }
+            if (expectedSha256 != null) {
+                check(sha256(partial) == expectedSha256) {
+                    "Tiny-Ava checksum mismatch: ${target.name}"
+                }
+            }
+            check(partial.renameTo(target)) { "Could not install Tiny-Ava asset: ${target.name}" }
+        }
+
+        val upstreamCommit = "188fd27c7df8a3672f06ccc172885916256b87e6"
+        download(
+            "https://huggingface.co/mehdi-hf/tiny-ava/resolve/main/onnx/tiny-ava-v2.onnx",
+            file("$tinyAvaModelDir/tiny-ava-v2.onnx"),
+            "ee49d4f51882cd7acbcd28ce7ace570e47897018d03db410b6b883bcc818bed2",
+            30_000_000L
+        )
+        download(
+            "https://raw.githubusercontent.com/mallahyari/tiny-ava/$upstreamCommit/demo/assets/g2p/g2p_encoder.onnx",
+            file("$tinyAvaModelDir/g2p_encoder.onnx"),
+            minimumBytes = 1_000_000L
+        )
+        download(
+            "https://raw.githubusercontent.com/mallahyari/tiny-ava/$upstreamCommit/demo/assets/g2p/g2p_decoder.onnx",
+            file("$tinyAvaModelDir/g2p_decoder.onnx"),
+            minimumBytes = 1_000_000L
+        )
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(prepareTinyAvaModels)
 }
