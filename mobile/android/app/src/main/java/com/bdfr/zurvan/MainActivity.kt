@@ -282,6 +282,7 @@ private fun ZurvanMobileShell(
                         onActivated = { licenseRevision++ },
                         appViewModel = appViewModel,
                         deskViewModel = deskViewModel,
+                        onNavigate = { selected = it },
                         modifier = Modifier.padding(padding)
                     )
                 }
@@ -362,6 +363,7 @@ private fun ZurvanMobileShell(
                         onActivated = { licenseRevision++ },
                         appViewModel = appViewModel,
                         deskViewModel = deskViewModel,
+                        onNavigate = { selected = it },
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -458,8 +460,10 @@ private fun ZurvanDestination(
     onActivated: () -> Unit,
     appViewModel: ZurvanViewModel,
     deskViewModel: ZurvanDeskViewModel,
+    onNavigate: (ZurvanTab) -> Unit,
     modifier: Modifier
 ) {
+    val voiceContext = LocalContext.current
     Column(modifier.fillMaxSize()) {
         if (trialDaysRemaining > 0) {
             Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
@@ -474,6 +478,7 @@ private fun ZurvanDestination(
                     style = MaterialTheme.typography.labelMedium)
             }
         }
+        var voiceAssistantOpen by remember { mutableStateOf(false) }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 ZurvanTab.Calendar ->
@@ -494,6 +499,47 @@ private fun ZurvanDestination(
                 ZurvanTab.Settings ->
                     SettingsScreen(viewModel = appViewModel, modifier = Modifier.fillMaxSize())
             }
+            if (tab == ZurvanTab.Calendar) {
+                FloatingActionButton(
+                    onClick = { voiceAssistantOpen = true },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Icon(Icons.Outlined.Mic, contentDescription = "دستیار صوتی")
+                }
+            }
+        }
+        if (voiceAssistantOpen && tab == ZurvanTab.Calendar) {
+            ZurvanVoiceCommandAssistant(
+                viewModel = appViewModel,
+                licensed = licensed,
+                onNavigate = { section ->
+                    if (section.startsWith("settings")) {
+                        val target = when (section) {
+                            "settings_accessibility" -> "accessibility"
+                            "settings_appearance" -> "appearance"
+                            "settings_language" -> "language"
+                            else -> "home"
+                        }
+                        voiceContext.getSharedPreferences("zurvan_voice_navigation", Context.MODE_PRIVATE)
+                            .edit().putString("settings_category", target).apply()
+                        onNavigate(ZurvanTab.Settings)
+                    } else onNavigate(when (section) {
+                        "calendar" -> ZurvanTab.Calendar
+                        "plans" -> ZurvanTab.Plans
+                        "occasions" -> ZurvanTab.Occasions
+                        "reminders" -> ZurvanTab.Reminders
+                        "settings" -> ZurvanTab.Settings
+                        "desk" -> ZurvanTab.Desk
+                        else -> ZurvanTab.Calendar
+                    })
+                },
+                onJumpToDate = { dateKey ->
+                    voiceContext.getSharedPreferences("zurvan_voice_navigation", Context.MODE_PRIVATE)
+                        .edit().putString("jump_date", dateKey).apply()
+                },
+                onDismiss = { voiceAssistantOpen = false }
+            )
         }
     }
 }
@@ -586,6 +632,19 @@ internal fun CalendarMonthPage(
                 month
             )
     }
+    LaunchedEffect(year, month) {
+        val prefs = achievementContext.getSharedPreferences("zurvan_voice_navigation", Context.MODE_PRIVATE)
+        val pending = prefs.getString("jump_date", null) ?: return@LaunchedEffect
+        val parts = pending.split("-").mapNotNull { it.toIntOrNull() }
+        if (parts.size == 3 && parts[0] == year && parts[1] == month) {
+            selectedDay = model.days.firstOrNull { it.persianDay == parts[2] }
+            prefs.edit().remove("jump_date").apply()
+        } else if (parts.size == 3 && parts[0] in 1300..1500 && parts[1] in 1..12) {
+            year = parts[0]
+            month = parts[1]
+        } else prefs.edit().remove("jump_date").apply()
+    }
+
 
     Column(
         modifier = modifier
@@ -873,6 +932,28 @@ internal fun CalendarMonthPage(
                     hasMedia = preferences.dayMediaEnabled && mediaTags.any { it.dateKey == day.persianKey },
                     onClick = {
                         selectedDay = day
+                        val dayOccasionsForSpeech = dayOccasions
+                        val publicPlans = plans.filter { it.dateKey == day.persianKey && !it.isPrivate }
+                        val publicReminders = reminders.filter { it.dateKey == day.persianKey && !it.isPrivate && !it.acknowledged }
+                        val publicNote = notes.firstOrNull { it.dateKey == day.persianKey && !it.isPrivate }
+                        val speechText = buildString {
+                            append("روز ").append(day.persianDay).append(" ").append(model.monthName)
+                                .append(" ").append(day.persianYear).append(". ")
+                            if (dayOccasionsForSpeech.isNotEmpty()) {
+                                append("مناسبت‌ها: ")
+                                append(dayOccasionsForSpeech.joinToString("، ") { it.title }).append(". ")
+                            }
+                            if (publicPlans.isNotEmpty()) {
+                                append("فعالیت‌ها: ")
+                                append(publicPlans.joinToString("، ") { it.title }).append(". ")
+                            }
+                            if (publicReminders.isNotEmpty()) {
+                                append("یادآورها: ")
+                                append(publicReminders.joinToString("، ") { it.title }).append(". ")
+                            }
+                            if (!publicNote?.text.isNullOrBlank()) append("یادداشت روز: ").append(publicNote?.text)
+                        }
+                        ZurvanCalendarSpeech.speak(achievementContext, speechText)
                     }
                 )
             }
@@ -1871,7 +1952,14 @@ private fun OccasionsScreen(
                             entries.forEach { item ->
                                 val holidayColor = if (item.isHoliday) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                                 Row(
-                                    Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
+                                    Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, bottom = 2.dp)
+                                        .clickable {
+                                            val holiday = if (item.isHoliday) "تعطیل رسمی" else "تعطیل رسمی نیست"
+                                            ZurvanCalendarSpeech.speak(
+                                                context,
+                                                "${item.title}. تاریخ: ${toPersianDigits(item.day.toString())} ${monthNames[month - 1]} ${toPersianDigits(currentYear.toString())}. وضعیت: $holiday."
+                                            )
+                                        },
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
@@ -1921,6 +2009,12 @@ private fun OccasionsScreen(
                     } else {
                         personalOccasions.forEach { item ->
                             ListItem(
+                                modifier = Modifier.clickable {
+                                    ZurvanCalendarSpeech.speak(
+                                        context,
+                                        "مناسبت شخصی: ${item.title}. تقویم: ${item.calendar.label}. تاریخ: ${item.month}/${item.day}. ساعت: ${formatTime(item.hour, item.minute)}. تکرار: سالانه."
+                                    )
+                                },
                                 headlineContent = { Text(item.title) },
                                 supportingContent = { Text("${item.calendar.label} · ${item.month}/${item.day} · ${formatTime(item.hour, item.minute)} · سالانه") },
                                 leadingContent = { Icon(Icons.Outlined.Event, contentDescription = null) },
@@ -2805,6 +2899,12 @@ private fun SettingsScreen(
     }
 
     var settingsCategory by rememberSaveable { mutableStateOf("home") }
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("zurvan_voice_navigation", Context.MODE_PRIVATE)
+        val requested = prefs.getString("settings_category", null) ?: return@LaunchedEffect
+        settingsCategory = requested
+        prefs.edit().remove("settings_category").apply()
+    }
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -5175,6 +5275,7 @@ private fun SettingsCard(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val context = LocalContext.current
     var expanded by rememberSaveable(title) { mutableStateOf(false) }
     val symbol = when {
         title.contains("تم") || title.contains("رنگ") || title.contains("قالب") -> "🎨"
@@ -5207,7 +5308,13 @@ private fun SettingsCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(4.dp),
+                modifier = Modifier.fillMaxWidth().clickable {
+                    expanded = !expanded
+                    ZurvanCalendarSpeech.speak(
+                        context,
+                        "بخش تنظیمات: $title. ${if (expanded) "باز شد" else "بسته شد"}."
+                    )
+                }.padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {

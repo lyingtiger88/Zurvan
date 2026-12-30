@@ -1,0 +1,4 @@
+# TinyASR uses ARM NEON inline assembly on 32-bit ARM.
+# Enable the feature for armeabi-v7a only; do not leak it into x86 targets.
+[target.armv7-linux-androideabi]
+rustflags = ["-C", "target-feature=+neon"]

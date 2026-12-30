@@ -68,6 +68,9 @@ public sealed class AppSettings
     public bool ShowHijriOccasions { get; set; } = true;
     public bool ShowGregorianOccasions { get; set; } = true;
 
+    // Read selected calendar day with an installed local Persian speech voice.
+    public bool CalendarSpeechEnabled { get; set; } = false;
+
     // Zara Pastel optional Liquid Glass presentation.
     public bool GlassMode { get; set; }
 

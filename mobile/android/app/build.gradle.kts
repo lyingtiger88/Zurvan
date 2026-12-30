@@ -1,3 +1,7 @@
+import java.io.File
+import java.net.URL
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -13,10 +17,15 @@ android {
     // Bundle the exact same original clock PNGs used by Windows.
     sourceSets.getByName("main").assets.srcDir("../../../picture/clock")
     sourceSets.getByName("main").assets.srcDir("../../../data/occasions")
+    sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/tinyasr/jniLibs"))
 
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    androidResources {
+        noCompress += "onnx"
     }
 
     val deskApiBaseUrl = providers.gradleProperty("ZURVAN_DESK_API_BASE_URL")
@@ -122,5 +131,142 @@ dependencies {
     implementation("androidx.compose.material3:material3-window-size-class")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.google.zxing:core:3.5.4")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
+}
+
+
+// Tiny-Ava v2 is bundled into the APK so speech remains fully offline after installation.
+// G2P assets are pinned to the upstream Android implementation commit; the TTS model
+// is pinned by SHA-256 to the published tiny-ava v2 release.
+val tinyAvaModelDir = file("src/main/assets/models")
+val prepareTinyAvaModels = tasks.register("prepareTinyAvaModels") {
+    val modelFiles = listOf(
+        file("$tinyAvaModelDir/tiny-ava-v2.onnx"),
+        file("$tinyAvaModelDir/g2p_encoder.onnx"),
+        file("$tinyAvaModelDir/g2p_decoder.onnx")
+    )
+    outputs.files(modelFiles)
+    doLast {
+        fun sha256(file: File): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            return digest.digest().joinToString("") { "%02x".format(it) }
+        }
+
+        fun download(url: String, target: File, expectedSha256: String? = null, minimumBytes: Long = 100_000L) {
+            if (target.isFile && target.length() >= minimumBytes &&
+                (expectedSha256 == null || sha256(target) == expectedSha256)) return
+            target.parentFile.mkdirs()
+            val partial = File(target.parentFile, target.name + ".part")
+            partial.delete()
+            URL(url).openConnection().apply {
+                connectTimeout = 30_000
+                readTimeout = 180_000
+                setRequestProperty("User-Agent", "Zurvan-TinyAva-Build")
+            }.getInputStream().use { input ->
+                partial.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            check(partial.isFile && partial.length() >= minimumBytes) {
+                "Tiny-Ava asset download is incomplete: ${target.name}"
+            }
+            if (expectedSha256 != null) {
+                check(sha256(partial) == expectedSha256) {
+                    "Tiny-Ava checksum mismatch: ${target.name}"
+                }
+            }
+            check(partial.renameTo(target)) { "Could not install Tiny-Ava asset: ${target.name}" }
+        }
+
+        val upstreamCommit = "188fd27c7df8a3672f06ccc172885916256b87e6"
+        download(
+            "https://huggingface.co/mehdi-hf/tiny-ava/resolve/main/onnx/tiny-ava-v2.onnx",
+            file("$tinyAvaModelDir/tiny-ava-v2.onnx"),
+            "ee49d4f51882cd7acbcd28ce7ace570e47897018d03db410b6b883bcc818bed2",
+            30_000_000L
+        )
+        download(
+            "https://raw.githubusercontent.com/mallahyari/tiny-ava/$upstreamCommit/demo/assets/g2p/g2p_encoder.onnx",
+            file("$tinyAvaModelDir/g2p_encoder.onnx"),
+            minimumBytes = 1_000_000L
+        )
+        download(
+            "https://raw.githubusercontent.com/mallahyari/tiny-ava/$upstreamCommit/demo/assets/g2p/g2p_decoder.onnx",
+            file("$tinyAvaModelDir/g2p_decoder.onnx"),
+            minimumBytes = 1_000_000L
+        )
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(prepareTinyAvaModels)
+}
+
+
+// TinyASR Persian speech recognition: model packs are downloaded from the pinned
+// upstream model revision and kept compressed in the APK. The Rust engine is built
+// for each Android ABI and runs fully on-device after installation.
+val tinyAsrAssetsDir = file("src/main/assets/models")
+val prepareTinyAsrModels = tasks.register("prepareTinyAsrModels") {
+    val asr = file("$tinyAsrAssetsDir/tinyasr-fa.tzf.gz")
+    val vad = file("$tinyAsrAssetsDir/tinyasr-silero-vad.onnx.gz")
+    outputs.files(asr, vad)
+    doLast {
+        fun download(url: String, target: File, minimumBytes: Long) {
+            if (target.isFile && target.length() >= minimumBytes) return
+            target.parentFile.mkdirs()
+            val partial = File(target.parentFile, target.name + ".part")
+            partial.delete()
+            URL(url).openConnection().apply {
+                connectTimeout = 30_000
+                readTimeout = 240_000
+                setRequestProperty("User-Agent", "Zurvan-TinyASR-Build")
+            }.getInputStream().use { input ->
+                partial.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            check(partial.isFile && partial.length() >= minimumBytes) {
+                "TinyASR model download is incomplete: " + target.name
+            }
+            check(partial.renameTo(target)) { "Could not install TinyASR asset: " + target.name }
+        }
+        val modelRevision = "444b8ff"
+        download(
+            "https://huggingface.co/TelegramMessenger/TinyASR/resolve/" + modelRevision + "/models/fa.tzf.gz",
+            asr, 25_000_000L
+        )
+        download(
+            "https://huggingface.co/TelegramMessenger/TinyASR/resolve/" + modelRevision + "/models/silero_vad.onnx.gz",
+            vad, 1_000_000L
+        )
+    }
+}
+
+val tinyAsrNativeOutput = layout.buildDirectory.dir("generated/tinyasr/jniLibs")
+val buildTinyAsrNative = tasks.register<Exec>("buildTinyAsrNative") {
+    workingDir = file("../native/tinyasr-jni")
+    outputs.dir(tinyAsrNativeOutput)
+    doFirst {
+        tinyAsrNativeOutput.get().asFile.mkdirs()
+        commandLine(
+            "cargo", "ndk",
+            "-t", "arm64-v8a",
+            "-t", "armeabi-v7a",
+            "-t", "x86_64",
+            "-t", "x86",
+            "-o", tinyAsrNativeOutput.get().asFile.absolutePath,
+            "build", "--release"
+        )
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(prepareTinyAvaModels, prepareTinyAsrModels, buildTinyAsrNative)
 }

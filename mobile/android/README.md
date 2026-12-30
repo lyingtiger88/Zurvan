@@ -75,3 +75,24 @@ The Android client still has some explicit parity gaps tracked in `platform/feat
 - automatic cross-device sync execution
 
 These are not silently marked complete.
+
+
+## Offline voice commands
+
+The calendar home screen exposes a floating microphone action. The voice assistant uses the Persian TinyASR model and the TinyASR native Rust engine locally on the device. It accepts commands beginning with **واقعه**, **مناسبت**, or **یادداشت**; event commands require an explicit time, occasion commands require a Persian month/day, and daily notes append to an existing note instead of replacing it. The recognized command is previewed before the user confirms the write.
+
+The Android build downloads the pinned TinyASR Persian model and Silero VAD assets, then builds the JNI runtime for the supported Android ABIs. Microphone permission is requested only when the assistant is used. See [TinyASR notices](TINYASR-NOTICES.md) for attribution and licensing.
+
+
+## App-wide Persian voice assistant
+
+The calendar microphone opens the TinyASR assistant. After transcription, a command router classifies the request and extracts its date/time and content. Mutating requests (new event, occasion, or note) show a review summary and wait for confirmation. Read/navigation requests run directly and show their result in the assistant.
+
+Supported command families include:
+- Create an event with an explicit time, a personal annual occasion, or a daily note.
+- Find/show or read aloud official and personal occasions for a Persian date.
+- Navigate to a specific Persian calendar day and open its day detail.
+- Show or read aloud public notes and unacknowledged public reminders. Private notes and private reminders are excluded from voice results.
+- Open app sections and Settings subsections (accessibility/voice, appearance, language).
+
+Examples: “مناسبت‌های روز ده دی را پیدا کن”، “برو به روز ۲۰ آبان”، “یادداشت‌های امروز را بخوان”، “برو تنظیمات صدا”.

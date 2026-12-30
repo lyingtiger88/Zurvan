@@ -114,8 +114,13 @@ fun ZurvanPersonalKanban(modifier: Modifier = Modifier) {
             KanbanSection("برنامه انفرادی و شخصی", "خصوصی؛ فقط برای خودتان",
                 onAdd = { modelPicker = "personal" }) {
                 store.boards.forEach { board ->
-                    OutlinedCard(onClick = { selectedId = board.id },
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                    OutlinedCard(onClick = {
+                        ZurvanCalendarSpeech.speak(
+                            context,
+                            "پروژه برنامه‌ریزی: ${board.name}. تعداد ستون‌ها: ${store.lanes.count { it.board == board.id }}."
+                        )
+                        selectedId = board.id
+                    }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Dashboard, null)
                             Spacer(Modifier.width(12.dp))
@@ -185,12 +190,17 @@ fun ZurvanPersonalKanban(modifier: Modifier = Modifier) {
 @Composable
 private fun KanbanSection(title: String, description: String, onAdd: () -> Unit,
                           content: @Composable ColumnScope.() -> Unit) {
+    val context = LocalContext.current
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, fontWeight = FontWeight.Bold)
-                    Text(description, style = MaterialTheme.typography.bodySmall,
+                    Text(title, modifier = Modifier.clickable {
+                        ZurvanCalendarSpeech.speak(context, "$title. $description")
+                    }, fontWeight = FontWeight.Bold)
+                    Text(description, modifier = Modifier.clickable {
+                        ZurvanCalendarSpeech.speak(context, "$title. $description")
+                    }, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Button(onClick = onAdd) {
@@ -205,6 +215,7 @@ private fun KanbanSection(title: String, description: String, onAdd: () -> Unit,
 
 @Composable
 private fun PersonalKanbanBoard(store: ZurvanKanbanStore, board: ZBoard, onBack: () -> Unit) {
+    val context = LocalContext.current
     var addLane by remember { mutableStateOf(false) }
     var laneName by remember { mutableStateOf("") }
     var rename by remember { mutableStateOf(false) }
@@ -219,7 +230,9 @@ private fun PersonalKanbanBoard(store: ZurvanKanbanStore, board: ZBoard, onBack:
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "بازگشت") }
-            Text(board.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
+            Text(board.name, Modifier.weight(1f).clickable {
+                ZurvanCalendarSpeech.speak(context, "پروژه برنامه‌ریزی: ${board.name}.")
+            }, style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box {
                 IconButton(onClick = { options = true }) {
@@ -546,8 +559,27 @@ private fun PersonalKanbanCard(store: ZurvanKanbanStore, card: ZCard, lanes: Lis
             }
         )
     }
-    ElevatedCard(onClick = { open = true },
-        modifier = Modifier.fillMaxWidth()
+    ElevatedCard(onClick = {
+        val priorityLabel = when (card.priority) {
+            "urgent" -> "فوری"
+            "high" -> "مهم"
+            "low" -> "کم‌اهمیت"
+            else -> "معمولی"
+        }
+        val speech = buildString {
+            append("کارت برنامه‌ریزی: ").append(card.title).append(". ")
+            if (card.description.isNotBlank()) append("توضیحات: ").append(card.description).append(". ")
+            append("اولویت: ").append(priorityLabel).append(". ")
+            append("وضعیت: ").append(if (card.completedAt.isBlank()) "تکمیل‌نشده" else "تکمیل‌شده").append(". ")
+            if (card.start.isNotBlank()) append("تاریخ شروع: ").append(card.start).append(". ")
+            if (card.due.isNotBlank()) append("سررسید: ").append(card.due).append(". ")
+            if (card.tasks.isNotEmpty()) append("زیرکارها: ").append(card.tasks.count { it.done })
+                .append(" از ").append(card.tasks.size).append(" انجام شده.")
+            if (card.labels.isNotEmpty()) append(" برچسب‌ها: ").append(card.labels.joinToString("، ")).append(".")
+        }
+        ZurvanCalendarSpeech.speak(context, speech)
+        open = true
+    }, modifier = Modifier.fillMaxWidth()
             .onGloballyPositioned {
                 cardRect = it.boundsInRoot()
                 targets.cards[card.id] = cardRect
