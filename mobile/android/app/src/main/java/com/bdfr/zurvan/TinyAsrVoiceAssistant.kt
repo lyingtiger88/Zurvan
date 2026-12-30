@@ -100,15 +100,15 @@ private object VoiceCommandParser {
                 val f = fa.indexOf(ch); val a = ar.indexOf(ch)
                 append(if (f >= 0) '0' + f else if (a >= 0) '0' + a else ch)
             }
-        }.replace("ي","ی").replace("ك","ک").replace("‌"," ").replace(Regex("\\s+")," ").trim()
+        }.replace("ي","ی").replace("ك","ک").replace("‌"," ").replace(Regex("\s+")," ").trim()
     }
     private data class DateParts(val year: Int, val month: Int, val day: Int) {
         val key get() = "%04d-%02d-%02d".format(Locale.US, year, month, day)
     }
     private fun extractDate(text: String): DateParts {
         val now = Calendar.getInstance(ULocale("fa_IR@calendar=persian"))
-        val numeric = Regex("""(13\\d{2}|14\\d{2}|15\\d{2})\\s*[/.-]\\s*(\\d{1,2})\\s*[/.-]\\s*(\\d{1,2})""").find(text)
-        val named = Regex("""(\\d{1,2})\\s+(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)(?:\\s+(13\\d{2}|14\\d{2}|15\\d{2}))?""").find(text)
+        val numeric = Regex("""(13\d{2}|14\d{2}|15\d{2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})""").find(text)
+        val named = Regex("""(\d{1,2})\s+(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)(?:\s+(13\d{2}|14\d{2}|15\d{2}))?""").find(text)
         if (numeric != null) return DateParts(numeric.groupValues[1].toInt(), numeric.groupValues[2].toInt(), numeric.groupValues[3].toInt())
         if (named != null) return DateParts(named.groupValues[3].toIntOrNull() ?: now.get(Calendar.YEAR), monthNames.indexOf(named.groupValues[2]) + 1, named.groupValues[1].toInt())
         val result = now.clone() as Calendar
@@ -116,12 +116,12 @@ private object VoiceCommandParser {
         return DateParts(result.get(Calendar.YEAR), result.get(Calendar.MONTH) + 1, result.get(Calendar.DAY_OF_MONTH))
     }
     private fun dateIsExplicit(text: String) =
-        Regex("""(امروز|فردا|پس فردا|\\d{1,2}\\s+(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)|13\\d{2}\\s*[/.-])""").containsMatchIn(text)
+        Regex("""(امروز|فردا|پس فردا|\d{1,2}\s+(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)|13\d{2}\s*[/.-])""").containsMatchIn(text)
 
     fun parse(raw: String): VoiceAction {
         val text = normalize(raw)
         val date = extractDate(text)
-        val time = Regex("""ساعت\\s*(\\d{1,2})(?:\\s*[:٫.]\\s*(\\d{1,2}))?\\s*(صبح|بعدازظهر|عصر|شب)?""").find(text)
+        val time = Regex("""ساعت\s*(\d{1,2})(?:\s*[:٫.]\s*(\d{1,2}))?\s*(صبح|بعدازظهر|عصر|شب)?""").find(text)
         var hour = time?.groupValues?.get(1)?.toIntOrNull() ?: 0
         val minute = time?.groupValues?.get(2)?.takeIf { it.isNotBlank() }?.toIntOrNull() ?: 0
         val period = time?.groupValues?.get(3).orEmpty()
@@ -170,11 +170,11 @@ private object VoiceCommandParser {
         if (kind == VoiceActionKind.CREATE_EVENT) require(time != null) { "برای ثبت واقعه، ساعت را هم اعلام کنید." }
         if (kind == VoiceActionKind.CREATE_OCCASION) require(explicitDate) { "برای ثبت مناسبت، روز و ماه را هم اعلام کنید." }
         val title = text
-            .replace(Regex("""^(لطفا\\s+)?(ثبت|اضافه\\s+کن|اضافه\\s+کردن)\\s+"""), "")
-            .replace(Regex("""^(یک|یه)\\s+"""), "")
-            .replace(Regex("""(واقعه|رویداد|مناسبت|یادداشت|نوشته|نوت)\\s*[:：،-]?\\s*"""), "")
-            .replace(Regex("""(امروز|فردا|پس فردا|\\d{1,2}\\s+(?:فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)|13\\d{2}\\s*[/.-]\\s*\\d{1,2}\\s*[/.-]\\s*\\d{1,2})"""), "")
-            .replace(Regex("""ساعت\\s*\\d{1,2}(?:\\s*[:٫.]\\s*\\d{1,2})?\\s*(?:صبح|بعدازظهر|عصر|شب)?"""), "")
+            .replace(Regex("""^(لطفا\s+)?(ثبت|اضافه\s+کن|اضافه\s+کردن)\s+"""), "")
+            .replace(Regex("""^(یک|یه)\s+"""), "")
+            .replace(Regex("""(واقعه|رویداد|مناسبت|یادداشت|نوشته|نوت)\s*[:：،-]?\s*"""), "")
+            .replace(Regex("""(امروز|فردا|پس فردا|\d{1,2}\s+(?:فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)|13\d{2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{1,2})"""), "")
+            .replace(Regex("""ساعت\s*\d{1,2}(?:\s*[:٫.]\s*\d{1,2})?\s*(?:صبح|بعدازظهر|عصر|شب)?"""), "")
             .replace(Regex("""(لطفا|برام|برای من|ثبت کن|ذخیره کن|اضافه کن)$"""), "")
             .trim(' ', '،', ',', '.', '؛', ':', '-')
         require(title.length >= 2) { "عنوان یا متن فرمان مشخص نیست." }
@@ -264,7 +264,7 @@ fun ZurvanVoiceCommandAssistant(
                             VoiceActionKind.CREATE_NOTE -> {
                                 val old = notes.firstOrNull { it.dateKey == item.dateKey }
                                 check(old?.isPrivate != true) { "یادداشت خصوصی موجود است؛ برای حفظ حریم خصوصی، فرمان صوتی آن را جایگزین نمی‌کند." }
-                                viewModel.saveNote(item.dateKey, listOfNotNull(old?.text?.takeIf { it.isNotBlank() }, item.title).joinToString("\\n"), false)
+                                viewModel.saveNote(item.dateKey, listOfNotNull(old?.text?.takeIf { it.isNotBlank() }, item.title).joinToString("\n"), false)
                             }
                             else -> error("این فرمان قابل ثبت نیست.")
                         }
