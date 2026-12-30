@@ -259,7 +259,11 @@ fun ZurvanVoiceCommandAssistant(viewModel: ZurvanViewModel, licensed: Boolean, o
                         when (item.kind) {
                             VoiceKind.EVENT -> viewModel.addPlan(item.title, item.dateKey, item.hour, item.minute, "event", false)
                             VoiceKind.OCCASION -> viewModel.addOccasion(item.title, CalendarPriority.PERSIAN, item.month, item.day, 0, 0)
-                            VoiceKind.NOTE -> {\n                                val oldNote = viewModel.notes.value.firstOrNull { it.dateKey == item.dateKey }\n                                val combined = listOfNotNull(oldNote?.text?.takeIf { it.isNotBlank() }, item.title).joinToString("\\n")\n                                viewModel.saveNote(item.dateKey, combined, oldNote?.isPrivate ?: false)\n                            }
+                            VoiceKind.NOTE -> {
+                                val oldNote = viewModel.notes.value.firstOrNull { it.dateKey == item.dateKey }
+                                val combined = listOfNotNull(oldNote?.text?.takeIf { it.isNotBlank() }, item.title).joinToString("\n")
+                                viewModel.saveNote(item.dateKey, combined, oldNote?.isPrivate ?: false)
+                            }
                         }
                     }.onSuccess {
                         status = item.kind.title + " ثبت شد."
