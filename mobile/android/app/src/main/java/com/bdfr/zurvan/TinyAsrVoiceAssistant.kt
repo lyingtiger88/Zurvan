@@ -2,7 +2,6 @@ package com.bdfr.zurvan
 
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -22,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -155,7 +153,7 @@ private object VoiceCommandParser {
 
         val title = text
             .replace(Regex("""^(واقعه|رویداد|مناسبت|یادداشت|نوت)\s*[:：،-]?\s*"""), "")
-            .replace(Regex("""(امروز|فردا|پس فردا|\d{1,2}\s+(?:فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)|13\d{2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{1,2})"""), "")
+            .replace(Regex("""(پس فردا|فردا|امروز|\d{1,2}\s+(?:فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)|13\d{2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{1,2})"""), "")
             .replace(Regex("""ساعت\s*\d{1,2}(?:\s*[:٫.]\s*\d{1,2})?\s*(?:صبح|بعدازظهر|عصر|شب)?"""), "")
             .trim(' ', '،', ',', '.', '؛', ':', '-')
         require(title.length >= 2) { "عنوان یا متن فرمان مشخص نیست." }
