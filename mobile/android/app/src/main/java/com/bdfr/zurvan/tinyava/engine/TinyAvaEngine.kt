@@ -73,7 +73,7 @@ class TinyAvaEngine private constructor(private val appContext: Context) {
             g2pEncoder = env.createSession(File(modelDir, "g2p_encoder.onnx").absolutePath, opts)
             g2pDecoder = env.createSession(File(modelDir, "g2p_decoder.onnx").absolutePath, opts)
             ttsSession = env.createSession(File(modelDir, "tiny-ava-v2.onnx").absolutePath, opts)
-            enPhonemizer = EnglishPhonemizer.loadFromAssets(appContext)
+            enPhonemizer = runCatching { EnglishPhonemizer.loadFromAssets(appContext) }.getOrNull()
             isLoaded = true
         }
     }
