@@ -215,6 +215,7 @@ private fun KanbanSection(title: String, description: String, onAdd: () -> Unit,
 
 @Composable
 private fun PersonalKanbanBoard(store: ZurvanKanbanStore, board: ZBoard, onBack: () -> Unit) {
+    val context = LocalContext.current
     var addLane by remember { mutableStateOf(false) }
     var laneName by remember { mutableStateOf("") }
     var rename by remember { mutableStateOf(false) }
