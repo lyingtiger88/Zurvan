@@ -103,7 +103,7 @@ fun ZurvanVoiceAccessibility() {
             enabled = ttsEnabled,
             onClick = {
                 val testText = "سلام. به زروان خوش آمدید. این صدای عصبی فارسی تاینی آوا است."
-                status = "در حال تولید صدا با مدل Tiny-Ava..."
+                status = "درخواست خواندن به موتور Tiny-Ava ارسال شد."
                 ZurvanCalendarSpeech.speak(context, testText)
             },
             modifier = Modifier.fillMaxWidth()
@@ -130,7 +130,6 @@ fun ZurvanVoiceAccessibility() {
             Button(
                 enabled = ttsEnabled && text.isNotBlank(),
                 onClick = {
-                    speaking = true
                     status = "در حال تولید صدا با مدل Tiny-Ava..."
                     ZurvanCalendarSpeech.speak(context, text)
                 }
@@ -139,8 +138,7 @@ fun ZurvanVoiceAccessibility() {
             OutlinedButton(
                 onClick = {
                     ZurvanCalendarSpeech.stop()
-                    speaking = false
-                    status = "پخش صدا متوقف شد."
+                    status = "درخواست توقف صدا ارسال شد."
                 },
                 enabled = ttsEnabled
             ) { Text("توقف صدا") }
