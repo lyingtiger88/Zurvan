@@ -5244,11 +5244,11 @@ private fun SettingsCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().clickable {
+                    expanded = !expanded
                     ZurvanCalendarSpeech.speak(
                         context,
-                        "بخش تنظیمات: $title. ${if (expanded) "بخش باز است" else "بخش بسته است"}. برای ${if (expanded) "بستن" else "باز کردن"} بخش، همین عنوان را لمس کنید."
+                        "بخش تنظیمات: $title. ${if (expanded) "باز شد" else "بسته شد"}."
                     )
-                    expanded = !expanded
                 }.padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
