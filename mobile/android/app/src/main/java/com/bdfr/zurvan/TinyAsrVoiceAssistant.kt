@@ -120,7 +120,9 @@ private object VoiceCommandParser {
     }
 
     fun parse(raw: String): VoiceCommand {
-        val text = digits(raw).replace("ي","ی").replace("ك","ک").trim()\n            .replace(Regex("""^(لطفا\\s+)?(ثبت|اضافه\\s+کن|اضافه\\s+کردن)\\s+"""), "")\n            .replace(Regex("""^(یک|یه)\\s+"""), "")
+        val text = digits(raw).replace("ي","ی").replace("ك","ک").trim()
+            .replace(Regex("""^(لطفا\s+)?(ثبت|اضافه\s+کن|اضافه\s+کردن)\s+"""), "")
+            .replace(Regex("""^(یک|یه)\s+"""), "")
         val kind = when {
             text.startsWith("واقعه") || text.startsWith("رویداد") -> VoiceKind.EVENT
             text.startsWith("مناسبت") -> VoiceKind.OCCASION
