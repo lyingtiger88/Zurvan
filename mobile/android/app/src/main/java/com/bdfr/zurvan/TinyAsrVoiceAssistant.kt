@@ -93,6 +93,7 @@ private data class VoiceAction(
 
 private object VoiceCommandParser {
     private val monthNames = listOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
+    private val dayWords = mapOf("یک" to 1, "دو" to 2, "سه" to 3, "چهار" to 4, "پنج" to 5, "شش" to 6, "هفت" to 7, "هشت" to 8, "نه" to 9, "ده" to 10, "یازده" to 11, "دوازده" to 12, "سیزده" to 13, "چهارده" to 14, "پانزده" to 15, "شانزده" to 16, "هفده" to 17, "هجده" to 18, "نوزده" to 19, "بیست" to 20, "بیست و یک" to 21, "بیست و دو" to 22, "بیست و سه" to 23, "بیست و چهار" to 24, "بیست و پنج" to 25, "بیست و شش" to 26, "بیست و هفت" to 27, "بیست و هشت" to 28, "بیست و نه" to 29, "سی" to 30, "سی و یک" to 31)
     private fun normalize(raw: String): String {
         val fa = "۰۱۲۳۴۵۶۷۸۹"; val ar = "٠١٢٣٤٥٦٧٨٩"
         return buildString {
@@ -100,7 +101,7 @@ private object VoiceCommandParser {
                 val f = fa.indexOf(ch); val a = ar.indexOf(ch)
                 append(if (f >= 0) '0' + f else if (a >= 0) '0' + a else ch)
             }
-        }.replace("ي","ی").replace("ك","ک").replace("‌"," ").replace(Regex("\s+")," ").trim()
+        }.replace("ي","ی").replace("ك","ک").replace("‌"," ").replace(Regex("\\s+")," ").trim()
     }
     private data class DateParts(val year: Int, val month: Int, val day: Int) {
         val key get() = "%04d-%02d-%02d".format(Locale.US, year, month, day)
@@ -110,7 +111,7 @@ private object VoiceCommandParser {
         val numeric = Regex("""(13\d{2}|14\d{2}|15\d{2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})""").find(text)
         val named = Regex("""(\d{1,2})\s+(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)(?:\s+(13\d{2}|14\d{2}|15\d{2}))?""").find(text)
         if (numeric != null) return DateParts(numeric.groupValues[1].toInt(), numeric.groupValues[2].toInt(), numeric.groupValues[3].toInt())
-        if (named != null) return DateParts(named.groupValues[3].toIntOrNull() ?: now.get(Calendar.YEAR), monthNames.indexOf(named.groupValues[2]) + 1, named.groupValues[1].toInt())
+        if (named != null) return DateParts(named.groupValues[3].toIntOrNull() ?: now.get(Calendar.YEAR), monthNames.indexOf(named.groupValues[2]) + 1, named.groupValues[1].toIntOrNull() ?: dayWords[named.groupValues[1]] ?: error("روز اعلام‌شده معتبر نیست."))
         val result = now.clone() as Calendar
         when { text.contains("پس فردا") -> result.add(Calendar.DAY_OF_MONTH, 2); text.contains("فردا") -> result.add(Calendar.DAY_OF_MONTH, 1) }
         return DateParts(result.get(Calendar.YEAR), result.get(Calendar.MONTH) + 1, result.get(Calendar.DAY_OF_MONTH))
