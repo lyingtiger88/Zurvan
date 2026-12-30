@@ -363,6 +363,7 @@ private fun ZurvanMobileShell(
                         onActivated = { licenseRevision++ },
                         appViewModel = appViewModel,
                         deskViewModel = deskViewModel,
+                        onNavigate = { selected = it },
                         modifier = Modifier.fillMaxSize()
                     )
                 }
