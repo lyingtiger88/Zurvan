@@ -75,7 +75,7 @@ private class TinyAsrRecorder {
             runCatching { audio.stop() }
             audio.release()
         }
-        output.toFloatArray()
+        return output.toFloatArray()
     }
 }
 
