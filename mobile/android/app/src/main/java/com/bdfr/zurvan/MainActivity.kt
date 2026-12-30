@@ -474,6 +474,7 @@ private fun ZurvanDestination(
                     style = MaterialTheme.typography.labelMedium)
             }
         }
+        var voiceAssistantOpen by remember { mutableStateOf(false) }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 ZurvanTab.Calendar ->
@@ -494,6 +495,22 @@ private fun ZurvanDestination(
                 ZurvanTab.Settings ->
                     SettingsScreen(viewModel = appViewModel, modifier = Modifier.fillMaxSize())
             }
+            if (tab == ZurvanTab.Calendar) {
+                FloatingActionButton(
+                    onClick = { voiceAssistantOpen = true },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Icon(Icons.Outlined.Mic, contentDescription = "دستیار صوتی")
+                }
+            }
+        }
+        if (voiceAssistantOpen && tab == ZurvanTab.Calendar) {
+            ZurvanVoiceCommandAssistant(
+                viewModel = appViewModel,
+                licensed = licensed,
+                onDismiss = { voiceAssistantOpen = false }
+            )
         }
     }
 }
