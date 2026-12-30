@@ -190,12 +190,17 @@ fun ZurvanPersonalKanban(modifier: Modifier = Modifier) {
 @Composable
 private fun KanbanSection(title: String, description: String, onAdd: () -> Unit,
                           content: @Composable ColumnScope.() -> Unit) {
+    val context = LocalContext.current
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, fontWeight = FontWeight.Bold)
-                    Text(description, style = MaterialTheme.typography.bodySmall,
+                    Text(title, modifier = Modifier.clickable {
+                        ZurvanCalendarSpeech.speak(context, "$title. $description")
+                    }, fontWeight = FontWeight.Bold)
+                    Text(description, modifier = Modifier.clickable {
+                        ZurvanCalendarSpeech.speak(context, "$title. $description")
+                    }, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Button(onClick = onAdd) {
@@ -224,7 +229,9 @@ private fun PersonalKanbanBoard(store: ZurvanKanbanStore, board: ZBoard, onBack:
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "بازگشت") }
-            Text(board.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
+            Text(board.name, Modifier.weight(1f).clickable {
+                ZurvanCalendarSpeech.speak(context, "پروژه برنامه‌ریزی: ${board.name}.")
+            }, style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box {
                 IconButton(onClick = { options = true }) {
