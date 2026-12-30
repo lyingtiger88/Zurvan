@@ -142,6 +142,9 @@ private object VoiceCommandParser {
         }
         if (text.contains("برو") && listOf("تنظیمات","تقویم","برنامه","مناسبت","یادآور","دسک").any(text::contains)) {
             val section = when {
+                text.contains("تنظیمات") && (text.contains("صدا") || text.contains("دسترس")) -> "settings_accessibility"
+                text.contains("تنظیمات") && text.contains("ظاهر") -> "settings_appearance"
+                text.contains("تنظیمات") && text.contains("زبان") -> "settings_language"
                 text.contains("تنظیمات") -> "settings"; text.contains("مناسبت") -> "occasions"
                 text.contains("یادآور") -> "reminders"; text.contains("برنامه") -> "plans"
                 text.contains("دسک") -> "desk"; else -> "calendar"
