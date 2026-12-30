@@ -1,11 +1,12 @@
 # TinyASR Android integration notices
 
-Zurvan Android uses the TinyASR Rust speech-recognition engine:
-- Upstream source: https://github.com/dkaraush/tinyasr
-- Pinned source revision: c2e03f26442ab2e4b9e14c3919a85eede2f86d84
-- Persian recognition pack: TelegramMessenger/TinyASR, models/fa.tzf.gz, pinned model revision 444b8ff
-- VAD model: TelegramMessenger/TinyASR, models/silero_vad.onnx.gz, same model revision
+Zurvan Android uses the TinyASR Rust speech-recognition engine and its official Persian model pack:
+- Engine source: https://github.com/dkaraush/tinyasr
+- Pinned engine revision: c2e03f26442ab2e4b9e14c3919a85eede2f86d84
+- Persian model: https://huggingface.co/TelegramMessenger/TinyASR, `models/fa.tzf.gz`
+- Pinned model repository revision: 444b8ff
+- VAD model: `models/silero_vad.onnx.gz` from the same model repository revision
 
-The TinyASR engine source declares Apache-2.0 in its Cargo manifest. The model repository currently exposes differing license metadata across its model-card and file pages; verify the exact model-pack redistribution terms before distributing APKs outside this project. The model files are downloaded at build time and are not committed to this repository.
+The upstream model card identifies the engine and shipped quantized models as Apache License 2.0. The complete Apache 2.0 license text is included at `app/src/main/assets/third_party/TINYASR-APACHE-2.0.txt`. The upstream model card attributes the voice activity detector to Silero VAD (MIT).
 
-The native engine and model execute locally. Microphone audio is not uploaded by this integration.
+The model pack is downloaded during Android build preparation and is not committed to this repository. Recognition runs locally on the device; recorded microphone audio is not uploaded by this integration.
