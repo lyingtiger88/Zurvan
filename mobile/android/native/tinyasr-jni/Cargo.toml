@@ -5,6 +5,7 @@ edition = "2021"
 publish = false
 
 [lib]
+name = "tinyasr_jni"
 crate-type = ["cdylib"]
 
 [dependencies]
