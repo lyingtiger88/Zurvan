@@ -282,6 +282,7 @@ private fun ZurvanMobileShell(
                         onActivated = { licenseRevision++ },
                         appViewModel = appViewModel,
                         deskViewModel = deskViewModel,
+                        onNavigate = { selected = it },
                         modifier = Modifier.padding(padding)
                     )
                 }
@@ -458,6 +459,7 @@ private fun ZurvanDestination(
     onActivated: () -> Unit,
     appViewModel: ZurvanViewModel,
     deskViewModel: ZurvanDeskViewModel,
+    onNavigate: (ZurvanTab) -> Unit,
     modifier: Modifier
 ) {
     Column(modifier.fillMaxSize()) {
@@ -509,6 +511,21 @@ private fun ZurvanDestination(
             ZurvanVoiceCommandAssistant(
                 viewModel = appViewModel,
                 licensed = licensed,
+                onNavigate = { section ->
+                    onNavigate(when (section) {
+                        "calendar" -> ZurvanTab.Calendar
+                        "plans" -> ZurvanTab.Plans
+                        "occasions" -> ZurvanTab.Occasions
+                        "reminders" -> ZurvanTab.Reminders
+                        "settings" -> ZurvanTab.Settings
+                        "desk" -> ZurvanTab.Desk
+                        else -> ZurvanTab.Calendar
+                    })
+                },
+                onJumpToDate = { dateKey ->
+                    LocalContext.current.getSharedPreferences("zurvan_voice_navigation", Context.MODE_PRIVATE)
+                        .edit().putString("jump_date", dateKey).apply()
+                },
                 onDismiss = { voiceAssistantOpen = false }
             )
         }
