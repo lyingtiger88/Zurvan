@@ -27,8 +27,15 @@ pub extern "system" fn Java_com_bdfr_zurvan_TinyAsrNative_nativeTranscribe(
     mut env: JNIEnv, _class: JClass, audio: JFloatArray
 ) -> jstring {
     let result = (|| -> Result<String, String> {
-        let pcm = env.convert_float_array(audio).map_err(|e| e.to_string())?;
-        if pcm.len() < 4_000 { return Err("صدای ضبط‌شده خیلی کوتاه است.".to_string()); }
+        // jni-rs 0.21.1 exposes primitive-array region access, not
+        // convert_float_array. Copy the Java float[] into an owned Rust buffer.
+        let sample_count = env.get_array_length(&audio).map_err(|e| e.to_string())?;
+        if sample_count < 4_000 {
+            return Err("صدای ضبط‌شده خیلی کوتاه است.".to_string());
+        }
+        let mut pcm = vec![0.0_f32; sample_count as usize];
+        env.get_float_array_region(&audio, 0, &mut pcm)
+            .map_err(|e| e.to_string())?;
         let guard = models().lock().map_err(|e| e.to_string())?;
         let model = guard.as_ref().ok_or_else(|| "مدل TinyASR بارگذاری نشده است.".to_string())?;
         let mut transcription = Transcription::new(model, "fa", 4)?;
